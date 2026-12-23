@@ -1,200 +1,193 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2D stress and strain rosette analysis</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2D Stress and Strain Rosette Analyser</title>
 <style>
-body{font-family:"Segoe UI",Arial,sans-serif;max-width:960px;margin:0 auto;padding:16px;color:#1c2630;background:#fff}
-h1{font-size:1.5rem;margin:0 0 4px}
-h2{font-size:1.05rem;margin:20px 0 6px}
-nav{border-bottom:2px solid #24527a;margin:14px 0}
-button{font:inherit;padding:6px 12px;border:1px solid #24527a;background:#fff;color:#24527a;cursor:pointer}
-button.on{background:#24527a;color:#fff}
-label{display:inline-block;margin:0 14px 8px 0}
-input,select{font:inherit;padding:4px}
-input[type=number]{width:90px}
-.row{display:flex;flex-wrap:wrap;gap:16px}
-.row>div{flex:1 1 320px}
-svg{width:100%;border:1px solid #ccd5dd;font-size:12px;touch-action:none}
-table{border-collapse:collapse;width:100%}
-td{border-bottom:1px solid #dde3e8;padding:4px 6px}
-.err{color:#a12020}
-.note{font-size:.9rem;color:#4a5866}
+body{font:15px/1.5 system-ui,sans-serif;margin:auto;max-width:980px;padding:16px;background:#f7f9fb;color:#14263a}
+h1{margin:0 0 8px;border-bottom:4px solid #0b6e75}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.row>*{flex:1 1 340px;min-width:0}
+label{display:inline-block;margin:0 12px 8px 0}
+input,select{display:block;font:inherit;padding:5px;width:130px}
+svg{width:100%;background:#fff;border:1px solid #cbd5df;font-size:12px;touch-action:none}
+table{border-collapse:collapse;width:100%;background:#fff;margin:8px 0}
+td,th{border:1px solid #cbd5df;padding:4px 8px;text-align:left}
+.note{font-size:13px;color:#465a6e}
 </style>
 </head>
 <body>
-<h1>2D stress and strain rosette analysis</h1>
-<div>EMT 5203 Experimental Stress Analysis</div>
-<nav><button id="tS" class="on">Plane stress</button> <button id="tR">Strain rosette</button></nav>
+<h1>2D stress and strain rosette analyser</h1>
 
-<section id="S">
-<label>σx (MPa) <input type="number" id="sx" value="80" step="any"></label>
-<label>σy (MPa) <input type="number" id="sy" value="20" step="any"></label>
-<label>τxy (MPa) <input type="number" id="txy" value="40" step="any"></label>
-<label>θ (deg) <input type="number" id="th" value="30" step="any"></label>
-<div><input type="range" id="sl" min="-90" max="90" step="0.5" value="30" style="width:100%" aria-label="Plane angle"></div>
-<p class="note">Tension is positive. τxy is positive when it acts in +y on the +x face. θ is measured anticlockwise from the x axis to the normal of the plane. On the circle τ is positive downwards, so a rotation of θ on the element is 2θ in the same direction on the circle. Drag on the circle to change θ.</p>
+<h2>Stress analysis</h2>
+<label>σx (MPa)<input id="sx" type="number" value="80"></label>
+<label>σy (MPa)<input id="sy" type="number" value="20"></label>
+<label>τxy (MPa)<input id="txy" type="number" value="40"></label>
+<label>Plane angle θ (°)<input id="th" type="number" value="30"></label>
+<label>Rotate plane<input id="sl" type="range" min="-90" max="90" step="0.5" value="30"></label>
+<p class="note">Signs: tension is positive. Positive τxy acts in +y on the +x face. θ is measured counter-clockwise (CCW) from the x-axis to the plane’s outward normal n. The t-axis is 90° CCW from n.</p>
+<table id="sOut"></table>
 <div class="row">
-<div><h2>Mohr's circle (stress)</h2><svg id="mc" viewBox="0 0 420 360"></svg></div>
-<div><h2>Rotated stress element</h2><svg id="el" viewBox="0 0 420 360"></svg></div>
+<div><h3>Mohr’s circle</h3><svg id="mohr" viewBox="0 0 440 400"></svg>
+<p class="note">τ is plotted positive downward, so a CCW rotation θ of the element is a CCW rotation 2θ on the circle. Drag on the graph to rotate the plane.</p></div>
+<div><h3>Rotated stress element</h3><svg id="el" viewBox="0 0 440 400"></svg>
+<p class="note">Arrows show the true direction of each stress (MPa). Arrow length is not to scale.</p></div>
 </div>
-<h2>Results</h2><table id="outS"></table>
-</section>
 
-<section id="R" hidden>
-<label>Rosette <select id="type"><option value="rect">Rectangular 0°, 45°, 90°</option><option value="delta">Delta 0°, 60°, 120°</option></select></label><br>
-<label>εa (µε) <input type="number" id="ea" value="400" step="any"></label>
-<label>εb (µε) <input type="number" id="eb" value="250" step="any"></label>
-<label>εc (µε) <input type="number" id="ec" value="-100" step="any"></label>
-<label>E (GPa) <input type="number" id="E" value="200" step="any"></label>
-<label>ν <input type="number" id="nu" value="0.3" step="any"></label>
-<p class="note">Gauge a lies along +x. Gauges b and c are measured anticlockwise from a. Extension is positive. γxy is the engineering shear strain. The material is assumed isotropic and linear elastic, in plane stress.</p>
+<h2>Strain rosette analysis</h2>
+<label>Rosette<select id="type"><option value="rect">Rectangular 0/45/90</option><option value="delta">Delta 0/60/120</option></select></label>
+<label>Gauge A, 0° (µε)<input id="ea" type="number" value="400"></label>
+<label><span id="lb">Gauge B</span><input id="eb" type="number" value="200"></label>
+<label><span id="lc">Gauge C</span><input id="ec" type="number" value="-100"></label>
+<label>E (GPa)<input id="E" type="number" value="200"></label>
+<label>Poisson’s ratio ν<input id="nu" type="number" step="0.01" value="0.3"></label>
+<p class="note">Gauge angles are CCW from the x-axis. Extension is positive. γxy is engineering shear strain (positive when the right angle between +x and +y closes). Assumes isotropic, linear elastic, plane stress.</p>
+<table id="rOut"></table>
 <div class="row">
-<div><h2>Mohr's circle (strain)</h2><svg id="me" viewBox="0 0 420 360"></svg></div>
-<div><h2>Gauge layout and principal axes</h2><svg id="gl" viewBox="0 0 420 360"></svg></div>
+<div><h3>Mohr’s circle for strain</h3><svg id="emohr" viewBox="0 0 440 400"></svg>
+<p class="note">Vertical axis is γ/2, positive downward.</p></div>
+<div><h3>Gauge layout and principal axes</h3><svg id="ros" viewBox="0 0 440 400"></svg></div>
 </div>
-<h2>Results</h2><table id="outR"></table>
-</section>
 
-<script src="calc.js"></script>
+<h2>Validation</h2>
+<p class="note">Expected values are hand calculations (see README). Computed values come from the same functions used above. Tolerance: 0.002.</p>
+<table id="val"></table>
+
 <script>
-const $ = id => document.getElementById(id);
-const rad = d => d * Math.PI / 180;
-const f = (v, n = 3) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(n);
-const line = (x1, y1, x2, y2, c = "#667", w = 1, extra = "") =>
-  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
-const text = (x, y, t, c = "#1c2630", a = "middle") =>
-  `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}">${t}</text>`;
-const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`;
-const table = rows => rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+const $=id=>document.getElementById(id), D=Math.PI/180;
+const f=v=>(Math.abs(v)<5e-4?0:v).toFixed(3);
 
-function arrow(x1, y1, x2, y2, c) {
-  const a = Math.atan2(y2 - y1, x2 - x1);
-  const tip = d => `${x2 - 9 * Math.cos(a + d)},${y2 - 9 * Math.sin(a + d)}`;
-  return line(x1, y1, x2, y2, c, 2) + `<polygon points="${x2},${y2} ${tip(.45)} ${tip(-.45)}" fill="${c}"/>`;
+// Principal values of a plane state. s = shear stress (or γ/2 for strain)
+function principal(x,y,s){
+  const c=(x+y)/2, R=Math.hypot((x-y)/2,s);
+  return {c,R,p1:c+R,p2:c-R,th:R<1e-9?0:0.5*Math.atan2(2*s,x-y)/D};
+}
+function transform(x,y,s,th){
+  const a=2*th*D, c=(x+y)/2, d=(x-y)/2;
+  return {n:c+d*Math.cos(a)+s*Math.sin(a), t:c-d*Math.cos(a)-s*Math.sin(a), s:-d*Math.sin(a)+s*Math.cos(a)};
+}
+function rosette(type,a,b,c,E,nu){
+  const x=a, y=type==="rect"?c:(2*b+2*c-a)/3;
+  const g=type==="rect"?2*b-a-c:2*(b-c)/Math.sqrt(3);
+  const p=principal(x,y,g/2);
+  const k=E/(1-nu*nu)/1000; // GPa × µε / 1000 = MPa
+  return {x,y,g,...p,S1:k*(p.p1+nu*p.p2),S2:k*(p.p2+nu*p.p1),
+    sx:k*(x+nu*y),sy:k*(y+nu*x),txy:E/(2*(1+nu))*g/1000,e3:-nu/(1-nu)*(x+y)};
 }
 
-// X = (nx, s) and Y = (ny, -s). Shear is plotted positive downwards.
-function mohr(svg, avg, R, nx, ny, s, xl, yl, cur) {
-  const k = R > 1e-9 ? 125 / R : 1;
-  const X = v => 210 + (v - avg) * k, Y = v => 180 + v * k;
-  const zero = Math.min(400, Math.max(20, X(0)));
-  let h = line(10, 180, 410, 180) + line(zero, 15, zero, 345) +
-    text(405, 172, xl, "#1c2630", "end") + text(zero + 6, 350, yl + " (down +)", "#1c2630", zero > 300 ? "end" : "start") +
-    (Math.abs(X(0) - zero) > 1 ? text(zero, 12, "axis shifted") : "") +
-    `<circle cx="210" cy="180" r="${R * k}" fill="none" stroke="#24527a" stroke-width="2"/>` +
-    line(X(nx), Y(s), X(ny), Y(-s), "#24527a") +
-    dot(X(nx), Y(s), "#24527a") + text(X(nx), Y(s) + (s < 0 ? -9 : 17), "X") +
-    dot(X(ny), Y(-s), "#24527a") + text(X(ny), Y(-s) + (s > 0 ? -9 : 17), "Y") +
-    dot(X(avg + R), 180, "#1c2630") + text(X(avg + R) + 4, 197, "1: " + f(avg + R, 1), "#1c2630", "start") +
-    dot(X(avg - R), 180, "#1c2630") + text(X(avg - R) - 4, 197, "2: " + f(avg - R, 1), "#1c2630", "end") +
-    text(210, 172, "C: " + f(avg, 1));
-  if (cur) h += line(210, 180, X(cur[0]), Y(cur[1]), "#c0560c", 2) + dot(X(cur[0]), Y(cur[1]), "#c0560c") +
-    text(X(cur[0]), Y(cur[1]) - 9, "θ plane", "#c0560c");
-  svg.innerHTML = h;
+const line=(x1,y1,x2,y2,c="#14263a",w=1,d="")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}"/>`;
+const text=(x,y,t,c="#14263a",a="middle")=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}">${t}</text>`;
+const dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`;
+function arrow(x1,y1,x2,y2,c,w=2){
+  const a=Math.atan2(y2-y1,x2-x1), h=d=>`${x2-10*Math.cos(a+d)},${y2-10*Math.sin(a+d)}`;
+  return line(x1,y1,x2,y2,c,w)+`<polygon points="${x2},${y2} ${h(.4)} ${h(-.4)}" fill="${c}"/>`;
 }
 
-function element(r, th) {
-  const c = 210, m = 180;
-  const P = (ang, d) => [c + d * Math.cos(rad(ang)), m - d * Math.sin(rad(ang))];
-  const corners = [45, 135, 225, 315].map(a => P(th + a, 99).join(",")).join(" ");
-  let h = line(20, m, 400, m, "#aab", 1, 'stroke-dasharray="4"') + line(c, 15, c, 345, "#aab", 1, 'stroke-dasharray="4"') +
-    text(405, m - 6, "x") + text(c + 10, 20, "y") +
-    `<polygon points="${corners}" fill="#e8eef4" stroke="#24527a" stroke-width="2"/>`;
-  for (let i = 0; i < 4; i++) {
-    const n = th + 90 * i, sig = i % 2 ? r.sn2 : r.sn, tau = i % 2 ? -r.tn : r.tn;
-    if (Math.abs(sig) > 1e-9) {
-      const a = P(n, sig > 0 ? 80 : 135), b = P(n, sig > 0 ? 135 : 80);
-      h += arrow(...a, ...b, "#24527a");
-    }
-    if (Math.abs(tau) > 1e-9) {
-      const [px, py] = P(n, 79), d = Math.sign(tau) * 42, t = rad(n + 90);
-      h += arrow(px - d * Math.cos(t), py + d * Math.sin(t), px + d * Math.cos(t), py - d * Math.sin(t), "#c0560c");
+let geo; // Mohr circle position, used for dragging
+function mohr(id,x,y,s,th,xl,yl){
+  const p=principal(x,y,s), q=transform(x,y,s,th);
+  const k=130/(p.R||Math.abs(p.c)||1), cx=220, cy=200, r=p.R*k;
+  const X=v=>cx+(v-p.c)*k, Y=v=>cy+v*k;
+  let o=line(20,cy,420,cy)+text(420,cy-6,xl,"#14263a","end");
+  const zx=X(0), ax=Math.min(410,Math.max(30,zx)); // τ axis, pinned to edge if σ=0 is off-screen
+  o+=line(ax,20,ax,380,"#14263a",1,ax===zx?"":"3 4")+text(ax+6,390,yl+" ↓","#14263a",ax>300?"end":"start");
+  o+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#0b6e75" stroke-width="2"/>`;
+  o+=line(X(x),Y(s),X(y),Y(-s),"#8292a3",1,"5 4")+dot(X(x),Y(s),"#8292a3")+text(X(x),Y(s)+18,`X (${f(x)}, ${f(s)})`);
+  o+=dot(X(y),Y(-s),"#8292a3")+text(X(y),Y(-s)-10,`Y (${f(y)}, ${f(-s)})`);
+  o+=line(cx,cy,X(q.n),Y(q.s),"#c2410c",2)+dot(X(q.n),Y(q.s),"#c2410c")+text(220,16,`Plane θ = ${f(th)}° (2θ = ${f(2*th)}° from X): (${f(q.n)}, ${f(q.s)})`,"#c2410c");
+  o+=dot(X(p.p1),cy,"#0b6e75")+text(X(p.p1)+6,cy+16,"1: "+f(p.p1),"#0b6e75","start");
+  o+=dot(X(p.p2),cy,"#0b6e75")+text(X(p.p2)-6,cy+16,"2: "+f(p.p2),"#0b6e75","end");
+  o+=dot(cx,cy,"#14263a")+text(cx,cy-8,"C "+f(p.c));
+  $(id).innerHTML=o;
+  if(id==="mohr") geo={th:p.th};
+}
+
+function element(q,th){
+  const c=Math.cos(th*D), s=Math.sin(th*D);
+  const P=(u,v)=>[220+u*c-v*s, 200-(u*s+v*c)];
+  const A=(a,b,col)=>arrow(...P(...a),...P(...b),col);
+  let o=line(30,200,410,200,"#8292a3",1,"4 4")+text(420,204,"x")+line(220,30,220,370,"#8292a3",1,"4 4")+text(220,22,"y");
+  o+=`<polygon points="${[P(-65,-65),P(65,-65),P(65,65),P(-65,65)].join(" ")}" fill="#dceff0" stroke="#14263a"/>`;
+  o+=A([0,0],[170,0],"#8292a3")+text(...P(182,0),"n")+A([0,0],[0,170],"#8292a3")+text(...P(0,182),"t");
+  for(const m of [1,-1]){
+    for(const [val,pt] of [[q.n,d=>[m*d,0]],[q.t,d=>[0,m*d]]])
+      if(Math.abs(val)>5e-4) o+=val>0?A(pt(72),pt(130),"#c2410c"):A(pt(130),pt(72),"#c2410c");
+    if(Math.abs(q.s)>5e-4){
+      const d=45*m*Math.sign(q.s);
+      o+=A([76*m,-d],[76*m,d],"#6d28d9")+A([-d,76*m],[d,76*m],"#6d28d9");
     }
   }
-  h += arrow(c, m, ...P(th, 45), "#1c2630") + text(...P(th, 57), "x′") +
-    text(10, 320, `σx′ = ${f(r.sn, 2)} MPa`, "#24527a", "start") +
-    text(10, 336, `σy′ = ${f(r.sn2, 2)} MPa`, "#24527a", "start") +
-    text(10, 352, `τx′y′ = ${f(r.tn, 2)} MPa`, "#c0560c", "start") +
-    text(410, 352, `θ = ${f(th, 1)}°`, "#1c2630", "end");
-  $("el").innerHTML = h;
+  o+=text(10,370,`σn = ${f(q.n)}, σt = ${f(q.t)}`,"#c2410c","start")+text(10,388,`τnt = ${f(q.s)} MPa, θ = ${f(th)}° CCW`,"#6d28d9","start");
+  $("el").innerHTML=o;
 }
 
-const read = ids => ids.map(i => $(i).value.trim() === "" ? NaN : Number($(i).value));
-function fail(out, svgs, msg) {
-  $(out).innerHTML = `<tr><td class="err">${msg}</td></tr>`;
-  svgs.forEach(s => $(s).innerHTML = "");
+const table=(id,rows)=>$(id).innerHTML=rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("");
+const read=ids=>ids.map(i=>$(i).value.trim()===""?NaN:Number($(i).value));
+
+function stress(){
+  const v=read(["sx","sy","txy","th"]);
+  if(!v.every(Number.isFinite)){table("sOut",[["Input needed","Enter a number in all four stress fields."]]);$("mohr").innerHTML=$("el").innerHTML="";return;}
+  const [x,y,s,th]=v, p=principal(x,y,s), q=transform(x,y,s,th);
+  const iso=p.R<1e-9;
+  table("sOut",[
+    ["Principal stresses",`σ1 = ${f(p.p1)} MPa, σ2 = ${f(p.p2)} MPa (σ3 = 0 if plane stress)`],
+    ["Principal directions",iso?"Every direction is principal":`θp1 = ${f(p.th)}°, θp2 = ${f(p.th+90)}°`],
+    ["Maximum in-plane shear",`${f(p.R)} MPa`+(iso?"":` at θs = ${f(p.th-45)}°, with σn = ${f(p.c)} MPa`)],
+    ["Absolute maximum shear (plane stress)",`${f(Math.max(p.R,Math.abs(p.p1)/2,Math.abs(p.p2)/2))} MPa`],
+    ["On selected plane",`σn = ${f(q.n)} MPa, τnt = ${f(q.s)} MPa`]]);
+  mohr("mohr",x,y,s,th,"σ (MPa)","τ (MPa)");
+  element(q,th);
 }
 
-function stress() {
-  const v = read(["sx", "sy", "txy", "th"]);
-  if (!v.every(Number.isFinite)) return fail("outS", ["mc", "el"], "Enter a number in every box.");
-  const [sx, sy, txy, th] = v, r = analyseStress(sx, sy, txy, th);
-  mohr($("mc"), r.avg, r.R, sx, sy, txy, "σ (MPa)", "τ (MPa)", [r.sn, r.tn]);
-  element(r, th);
-  const dir = x => r.R < 1e-9 ? "any direction" : f(x, 3) + "°";
-  $("outS").innerHTML = table([
-    ["Principal stress σ1", f(r.s1) + " MPa at θp1 = " + dir(r.tp1)],
-    ["Principal stress σ2", f(r.s2) + " MPa at θp2 = " + dir(r.tp2)],
-    ["Maximum in-plane shear stress", f(r.R) + " MPa at θs = " + dir(r.ts) + " (normal stress " + f(r.avg) + " MPa)"],
-    ["Absolute maximum shear stress (σ3 = 0)", f(r.tabs) + " MPa"],
-    ["Normal stress on selected plane σx′", f(r.sn) + " MPa"],
-    ["Shear stress on selected plane τx′y′", f(r.tn) + " MPa"],
-    ["Normal stress on perpendicular plane σy′", f(r.sn2) + " MPa"]
-  ]);
+function strain(){
+  const t=$("type").value, ang=t==="rect"?[0,45,90]:[0,60,120];
+  $("lb").textContent=`Gauge B, ${ang[1]}° (µε)`; $("lc").textContent=`Gauge C, ${ang[2]}° (µε)`;
+  const v=read(["ea","eb","ec","E","nu"]);
+  if(!v.every(Number.isFinite)||v[3]<=0||v[4]<=-1||v[4]>0.5){
+    table("rOut",[["Check inputs","All fields need numbers, with E > 0 and −1 < ν ≤ 0.5."]]);$("emohr").innerHTML=$("ros").innerHTML="";return;}
+  const r=rosette(t,...v);
+  table("rOut",[
+    ["Strain components",`εx = ${f(r.x)} µε, εy = ${f(r.y)} µε, γxy = ${f(r.g)} µε`],
+    ["Principal strains",`ε1 = ${f(r.p1)} µε, ε2 = ${f(r.p2)} µε, ε3 = ${f(r.e3)} µε`],
+    ["Principal directions",r.R<1e-9?"Every direction is principal":`θp1 = ${f(r.th)}°, θp2 = ${f(r.th+90)}°`],
+    ["Stress components",`σx = ${f(r.sx)}, σy = ${f(r.sy)}, τxy = ${f(r.txy)} MPa`],
+    ["Principal stresses",`σ1 = ${f(r.S1)} MPa, σ2 = ${f(r.S2)} MPa`]]);
+  mohr("emohr",r.x,r.y,r.g/2,r.th,"ε (µε)","γ/2 (µε)");
+  const ray=(a,len,col,lab)=>{const c=Math.cos(a*D),s=Math.sin(a*D);
+    return arrow(220,200,220+len*c,200-len*s,col,3)+text(220+(len+22)*c,204-(len+22)*s,lab,col);};
+  let o=line(30,200,410,200,"#8292a3",1,"4 4")+text(420,204,"x")+line(220,30,220,370,"#8292a3",1,"4 4")+text(220,22,"y");
+  ang.forEach((a,i)=>o+=ray(a,130,"#14263a",`${"ABC"[i]} ${a}°`));
+  if(r.R>=1e-9) o+=ray(r.th,165,"#c2410c","1")+ray(r.th+90,95,"#0b6e75","2");
+  $("ros").innerHTML=o;
 }
 
-function rosette() {
-  const v = read(["ea", "eb", "ec", "E", "nu"]), type = $("type").value;
-  if (!v.every(Number.isFinite)) return fail("outR", ["me", "gl"], "Enter a number in every box.");
-  const [a, b, c, E, nu] = v;
-  if (E <= 0 || nu <= -1 || nu > 0.5) return fail("outR", ["me", "gl"], "E must be positive and ν must be above -1 and at most 0.5.");
-  const r = analyseRosette(type, a, b, c, E, nu);
-  mohr($("me"), r.avg, r.R, r.ex, r.ey, r.g / 2, "ε (µε)", "γ/2 (µε)");
-  const ray = (ang, len, col, label, dash = "") => {
-    const x = len * Math.cos(rad(ang)), y = -len * Math.sin(rad(ang));
-    return line(210, 180, 210 + x, 180 + y, col, dash ? 2 : 5, dash) + text(210 + x * 1.13, 184 + y * 1.13, label, col);
-  };
-  const angs = type === "rect" ? [0, 45, 90] : [0, 60, 120];
-  let h = angs.map((g, i) => ray(g, 125, "#24527a", `${"abc"[i]} (${g}°)`)).join("");
-  if (r.R > 1e-9) h += ray(r.tp, 150, "#c0560c", "1", 'stroke-dasharray="7 4"') + ray(r.tp + 90, 150, "#c0560c", "2", 'stroke-dasharray="7 4"');
-  $("gl").innerHTML = h;
-  const dir = x => r.R < 1e-9 ? "any direction" : f(x) + "°";
-  $("outR").innerHTML = table([
-    ["εx", f(r.ex) + " µε"], ["εy", f(r.ey) + " µε"], ["γxy (engineering)", f(r.g) + " µrad"],
-    ["Principal strain ε1", f(r.e1) + " µε at " + dir(r.tp)],
-    ["Principal strain ε2", f(r.e2) + " µε at " + dir(r.tp + 90)],
-    ["Maximum in-plane engineering shear strain", f(2 * r.R) + " µrad"],
-    ["Out-of-plane strain εz", f(r.ez) + " µε"],
-    ["Principal stress σ1", f(r.s1) + " MPa"], ["Principal stress σ2", f(r.s2) + " MPa"],
-    ["σx, σy, τxy", `${f(r.sx)}, ${f(r.sy)}, ${f(r.txy)} MPa`]
-  ]);
+function validate(){
+  const s=(x,y,t,th)=>{const p=principal(x,y,t),q=transform(x,y,t,th);return [p.p1,p.p2,p.th,p.R,q.n,q.s];};
+  const r=(...a)=>{const o=rosette(...a);return [o.x,o.y,o.g,o.p1,o.p2,o.th,o.S1,o.S2];};
+  const sn=["σ1","σ2","θp1","τmax","σn","τnt"], rn=["εx","εy","γxy","ε1","ε2","θp1","σ1","σ2"];
+  const cases=[
+    ["S1: 80, 20, 40, θ=30°",sn,s(80,20,40,30),[100,0,26.565,50,99.641,-5.981]],
+    ["S2: −40, 60, −30, θ=−20°",sn,s(-40,60,-30,-20),[68.310,-48.310,-74.518,58.310,-9.019,-55.121]],
+    ["Rectangular: 400, 200, −100; E=200, ν=0.3",rn,r("rect",400,200,-100,200,.3),[400,-100,100,404.951,-104.951,5.655,82.080,3.634]],
+    ["Delta: 300, −100, 200; E=70, ν=0.33",rn,r("delta",300,-100,200,70,.33),[300,-33.333,-346.410,373.703,-107.037,-23.051,26.581,1.279]]];
+  $("val").innerHTML="<tr><th>Case and quantity</th><th>Hand</th><th>App</th><th>Result</th></tr>"+cases.map(([name,n,got,exp])=>
+    `<tr><th colspan="4">${name}</th></tr>`+n.map((k,i)=>`<tr><td>${k}</td><td>${f(exp[i])}</td><td>${f(got[i])}</td><td>${Math.abs(got[i]-exp[i])<=.002?"Pass":"FAIL"}</td></tr>`).join("")).join("");
 }
 
-["sx", "sy", "txy"].forEach(i => $(i).oninput = stress);
-$("th").oninput = () => { $("sl").value = $("th").value; stress(); };
-$("sl").oninput = () => { $("th").value = $("sl").value; stress(); };
-["ea", "eb", "ec", "E", "nu", "type"].forEach(i => $(i).oninput = rosette);
-
-function drag(e) {
-  if (!e.buttons) return;
-  const [sx, sy, txy] = read(["sx", "sy", "txy"]);
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($("mc").getScreenCTM().inverse());
-  let th = analyseStress(sx, sy, txy, 0).tp1 + Math.atan2(180 - p.y, p.x - 210) * 90 / Math.PI;
-  th = ((th + 90) % 180 + 180) % 180 - 90;
-  $("th").value = $("sl").value = th.toFixed(1);
-  stress();
+["sx","sy","txy"].forEach(i=>$(i).oninput=stress);
+$("th").oninput=()=>{$("sl").value=$("th").value;stress();};
+$("sl").oninput=()=>{$("th").value=$("sl").value;stress();};
+["type","ea","eb","ec","E","nu"].forEach(i=>$(i).oninput=strain);
+function drag(e){
+  if(!e.buttons||!geo) return;
+  const b=$("mohr").getBoundingClientRect();
+  const u=(e.clientX-b.left)*440/b.width-220, v=200-(e.clientY-b.top)*400/b.height;
+  let th=geo.th+Math.atan2(v,u)/D/2;
+  th=((th+90)%180+180)%180-90;
+  $("th").value=$("sl").value=Math.round(th*2)/2; stress();
 }
-$("mc").onpointerdown = $("mc").onpointermove = drag;
-
-function show(s) {
-  $("S").hidden = !s; $("R").hidden = s;
-  $("tS").className = s ? "on" : ""; $("tR").className = s ? "" : "on";
-}
-$("tS").onclick = () => show(true);
-$("tR").onclick = () => show(false);
-stress(); rosette();
+$("mohr").onpointerdown=$("mohr").onpointermove=drag;
+stress(); strain(); validate();
 </script>
 </body>
 </html>
