@@ -2,9 +2,8 @@
 
 EMT 5203 Experimental Stress Analysis, practical exercise.
 
-Live application: (https://github.com/Trevor369-ad/Strain_estimator_web_app.git)
+Live application: (https://trevor369-ad.github.io/Strain_estimator_web_app/)
 
-Open `index.html` 
 ## Sign conventions
 - Tensile stress and extension are positive.
 - τxy is positive when it acts in the +y direction on the face whose normal is +x.
